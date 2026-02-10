@@ -35,33 +35,8 @@ export function CameraMode() {
       setConfidence(0);
     } else {
       setIsRecording(true);
-      // Simulate real-time translation updates
-      simulateTranslation();
+      // No simulation, translation will be handled by actual detection
     }
-  };
-  const simulateTranslation = () => {
-    const phrases = [
-      "Hello",
-      "Hello, how",
-      "Hello, how are",
-      "Hello, how are you?",
-    ];
-    let i = 0;
-    const interval = setInterval(() => {
-      if (!isRecording) {
-        // Check if we stopped recording in the meantime (closure issue handled by cleanup)
-        // In a real app we'd use a ref for isRecording or proper effect cleanup
-      }
-      if (i < phrases.length) {
-        setTranslation(phrases[i]);
-        setConfidence(85 + Math.random() * 10);
-        i++;
-      } else {
-        clearInterval(interval);
-      }
-    }, 800);
-    // Cleanup interval if component unmounts or recording stops
-    return () => clearInterval(interval);
   };
   return (
     <div className="flex flex-col h-full max-w-md mx-auto p-4 pb-24">
@@ -72,7 +47,7 @@ export function CameraMode() {
           autoPlay
           playsInline
           muted
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover scale-x-[-1]"
         />
 
         {/* Overlays */}
@@ -105,33 +80,35 @@ export function CameraMode() {
           </div>
         )}
 
-        {/* Live Translation Overlay */}
-        <div className="absolute bottom-0 left-0 right-0 p-6 bg-linear-to-t from-black/90 via-black/50 to-transparent">
-          <p className="text-slate-400 text-xs font-medium uppercase tracking-wider mb-2">
-            Translated Text
-          </p>
-          <div className="min-h-12">
-            {translation ? (
-              <motion.p
-                initial={{
-                  opacity: 0,
-                  y: 10,
-                }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                }}
-                className="text-2xl font-bold text-white"
-              >
-                {translation}
-              </motion.p>
-            ) : (
-              <p className="text-white/30 italic">
-                Start recording to translate...
-              </p>
-            )}
+        {/* Live Translation Overlay - Only show when not recording */}
+        {!isRecording && (
+          <div className="absolute bottom-0 left-0 right-0 p-6 bg-linear-to-t from-black/90 via-black/50 to-transparent">
+            <p className="text-slate-400 text-xs font-medium uppercase tracking-wider mb-2">
+              Translated Text
+            </p>
+            <div className="min-h-12">
+              {translation ? (
+                <motion.p
+                  initial={{
+                    opacity: 0,
+                    y: 10,
+                  }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                  }}
+                  className="text-2xl font-bold text-white"
+                >
+                  {translation}
+                </motion.p>
+              ) : (
+                <p className="text-white/30 italic">
+                  Start recording to translate...
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Controls */}

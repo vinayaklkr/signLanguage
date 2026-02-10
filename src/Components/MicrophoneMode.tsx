@@ -2,15 +2,30 @@ import React, { useEffect, useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mic, Square, Volume2, RefreshCw } from 'lucide-react'
 import { Avatar3D } from './Avatar3D'
+import TextToSpeech from 'react-text-to-speech'
+
+// Declare SpeechRecognition with proper typing
+declare global {
+  interface Window {
+    SpeechRecognition: any
+    webkitSpeechRecognition: any
+  }
+}
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
 export function MicrophoneMode() {
   const [isRecording, setIsRecording] = useState(false)
   const [translationText, setTranslationText] = useState<string | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
+
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null)
   const animationFrameRef = useRef<number>(0)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const audioChunksRef = useRef<Blob[]>([])
+  const recognitionRef = useRef<any>(null)
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -25,6 +40,13 @@ export function MicrophoneMode() {
       audioContextRef.current = audioContext
       analyserRef.current = analyser
       sourceRef.current = source
+
+      // Start Speech Recognition
+      if (recognitionRef.current) {
+        recognitionRef.current.start()
+        setIsProcessing(false) // Not processing since it's real-time
+      }
+
       setIsRecording(true)
       setTranslationText(null)
       drawWaveform()
@@ -34,6 +56,9 @@ export function MicrophoneMode() {
     }
   }
   const stopRecording = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop()
+    }
     if (sourceRef.current) {
       sourceRef.current.mediaStream.getTracks().forEach((track) => track.stop())
       sourceRef.current.disconnect()
@@ -43,12 +68,7 @@ export function MicrophoneMode() {
     }
     cancelAnimationFrame(animationFrameRef.current)
     setIsRecording(false)
-    setIsProcessing(true)
-    // Simulate processing delay
-    setTimeout(() => {
-      setIsProcessing(false)
-      setTranslationText('Hello! It is very nice to meet you today.')
-    }, 1500)
+    setIsProcessing(false)
   }
   const drawWaveform = () => {
     if (!canvasRef.current || !analyserRef.current) return
@@ -83,6 +103,49 @@ export function MicrophoneMode() {
     }
     draw()
   }
+  // Initialize Speech Recognition on mount
+  useEffect(() => {
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition()
+      recognition.continuous = true
+      recognition.interimResults = true
+      recognition.lang = 'en-US' // Can be changed to 'hi-IN' for Hindi
+
+      recognition.onresult = (event: SpeechRecognitionEvent) => {
+        let finalTranscript = ''
+        let interimTranscript = ''
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript
+          } else {
+            interimTranscript += transcript
+          }
+        }
+
+        setTranslationText(finalTranscript || interimTranscript)
+      }
+
+      recognition.onstart = () => {
+        setIsRecording(true)
+        setIsProcessing(false)
+      }
+
+      recognition.onend = () => {
+        setIsRecording(false)
+      }
+
+      recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
+        console.error('Speech recognition error:', event.error)
+        setIsRecording(false)
+        setIsProcessing(false)
+      }
+
+      recognitionRef.current = recognition
+    }
+  }, [])
+
   // Cleanup
   useEffect(() => {
     return () => {
@@ -105,7 +168,7 @@ export function MicrophoneMode() {
       {/* Avatar Section */}
       <div className="flex-1 relative mb-6">
         <div className="absolute inset-0 rounded-3xl overflow-hidden shadow-xl border border-slate-200">
-          <Avatar3D isSpeaking={!!translationText && !isProcessing} />
+          <Avatar3D isSpeaking={!!translationText && !isProcessing} text={translationText} />
 
 
           {/* Overlay Status */}
@@ -126,30 +189,7 @@ export function MicrophoneMode() {
           </div>
 
 
-          {/* Translation Text Overlay */}
-          <AnimatePresence>
-            {translationText && (
-              <motion.div
-                initial={{
-                  opacity: 0,
-                  y: 20,
-                }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                }}
-                exit={{
-                  opacity: 0,
-                  y: 10,
-                }}
-                className="absolute bottom-0 left-0 right-0 p-6 bg-linear-to-t from-black/80 via-black/40 to-transparent pt-12"
-              >
-                <p className="text-white text-lg font-medium text-center leading-relaxed">
-                  "{translationText}"
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
+
         </div>
       </div>
 
@@ -164,6 +204,12 @@ export function MicrophoneMode() {
           className={`w-full h-16 mb-6 rounded-xl transition-opacity duration-300 ${isRecording ? 'opacity-100' : 'opacity-0 absolute'}`}
         />
 
+        {/* Display transcribed text */}
+        {translationText && (
+          <div className="mb-6 p-4 bg-slate-50 rounded-xl text-slate-700 text-sm">
+            {translationText}
+          </div>
+        )}
 
         {!isRecording && (
           <div
