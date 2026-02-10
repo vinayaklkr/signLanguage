@@ -2,13 +2,15 @@ import React, { useEffect, useRef, memo } from 'react'
 import * as THREE from 'three'
 interface Avatar3DProps {
   isSpeaking: boolean
+  text?: string | null
 }
-export function Avatar3D({ isSpeaking }: Avatar3DProps) {
+export function Avatar3D({ isSpeaking, text }: Avatar3DProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<THREE.Scene | null>(null)
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null)
   const avatarRef = useRef<THREE.Group | null>(null)
+  const textRef = useRef<THREE.Sprite | null>(null)
   const frameIdRef = useRef<number>(0)
   useEffect(() => {
     if (!containerRef.current) return
@@ -100,6 +102,34 @@ export function Avatar3D({ isSpeaking }: Avatar3DProps) {
     rightLeg.position.set(0.2, 0.15, 0)
     rightLeg.castShadow = true
     avatarGroup.add(rightLeg)
+    // Create text sprite if text is provided
+    if (text && text.trim()) {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')
+      if (ctx) {
+        canvas.width = 512
+        canvas.height = 128
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.fillStyle = 'white'
+        ctx.font = 'bold 24px Arial'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(text, canvas.width / 2, canvas.height / 2)
+
+        const texture = new THREE.CanvasTexture(canvas)
+        const spriteMaterial = new THREE.SpriteMaterial({ map: texture })
+        const sprite = new THREE.Sprite(spriteMaterial)
+        sprite.position.set(0, 2.5, 0)
+        sprite.scale.set(2, 0.5, 1)
+        scene.add(sprite)
+        textRef.current = sprite
+      }
+    } else if (textRef.current) {
+      scene.remove(textRef.current)
+      textRef.current = null
+    }
+
     // Animation Loop
     const animate = (time: number) => {
       frameIdRef.current = requestAnimationFrame(animate)
