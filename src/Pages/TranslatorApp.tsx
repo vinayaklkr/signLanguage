@@ -1,45 +1,28 @@
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {  AppMode } from "../components/ModeSelector";
-import { ModeSelector } from "../components/ModeSelector";
+import React, { useState } from "react"
+import { ModeSelector } from "../components/ModeSelector"
 
-import { MicrophoneMode } from "../components/MicrophoneMode";
-import { CameraMode } from "../components/CameraMode";
-import { SettingsPanel } from "../Components/SettingsPanel";
+import { MicrophoneMode } from "../components/MicrophoneMode"
+import { CameraMode } from "../components/CameraMode"
+import { SettingsPanel } from "../components/SettingsPanel"
+
+type AppMode = "microphone" | "camera" | "settings"
+
 export function TranslatorApp() {
-  const [mode, setMode] = useState<AppMode>("microphone");
+  const [mode, setMode] = useState<AppMode>("microphone")
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans overflow-hidden">
+    <div className="h-screen bg-slate-50 dark:bg-slate-900 dark:text-white flex flex-col">
+
       <ModeSelector currentMode={mode} onModeChange={setMode} />
 
-      <main className="pt-20 h-screen box-border">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={mode}
-            initial={{
-              opacity: 0,
-              x: 20,
-            }}
-            animate={{
-              opacity: 1,
-              x: 0,
-            }}
-            exit={{
-              opacity: 0,
-              x: -20,
-            }}
-            transition={{
-              duration: 0.3,
-              ease: "easeInOut",
-            }}
-            className="h-full"
-          >
-            {mode === "microphone" && <MicrophoneMode />}
-            {mode === "camera" && <CameraMode />}
-            {mode === "settings" && <SettingsPanel />}
-          </motion.div>
-        </AnimatePresence>
-      </main>
+      <div className="flex-1 overflow-y-auto pt-20 px-4 pb-10">
+
+        {mode === "microphone" && <MicrophoneMode />}
+        {mode === "camera" && <CameraMode />}
+        {mode === "settings" && <SettingsPanel />}
+
+      </div>
+
     </div>
-  );
+  )
 }
